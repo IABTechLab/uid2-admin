@@ -42,3 +42,7 @@ CVE-2026-8763 exp:2027-04-28
 # CVE-2026-13506 — bcprov-jdk18on (HIGH). Not vulnerable.
 # See: UID2-8214
 CVE-2026-13506 exp:2027-04-28
+
+# CVE-2026-140044 — busybox (HIGH). Not vulnerable.
+# See: UID2-8492
+CVE-2026-140044
