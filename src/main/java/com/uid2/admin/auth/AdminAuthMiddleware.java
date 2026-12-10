@@ -154,15 +154,9 @@ public class AdminAuthMiddleware {
             JsonObject serviceAccountDetails = new JsonObject();
             serviceAccountDetails.put("scope", scopes);
             serviceAccountDetails.put("client_id", claims.getOrDefault("cid", claims.get("client_id")));
-            // Only user-issued access tokens carry "uid"; client-credentials tokens have the client id as "sub".
+            // Only user-issued access tokens carry "uid"; their "sub" is the user's login email.
             if (claims.get("uid") != null) {
-                Object sub = claims.get("sub");
-                Object email = claims.get("email");
-                if (email == null && sub != null && sub.toString().contains("@")) {
-                    email = sub;
-                }
-                serviceAccountDetails.put("email", email);
-                serviceAccountDetails.put("sub", sub);
+                serviceAccountDetails.put("email", claims.get("sub"));
             }
             rc.put("user_details", serviceAccountDetails);
             if (isAuthorizedService(scopes)) {

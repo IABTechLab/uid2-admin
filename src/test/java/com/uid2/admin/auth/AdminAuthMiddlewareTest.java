@@ -315,23 +315,8 @@ public class AdminAuthMiddlewareTest {
 
         JsonObject userDetails = rc.get("user_details");
         assertEquals("jane.doe@example.com", userDetails.getString("email"));
-        assertEquals("jane.doe@example.com", userDetails.getString("sub"));
         assertEquals("cli-app", userDetails.getString("client_id"));
         verify(innerHandler).handle(eq(rc));
-    }
-
-    @Test
-    public void testAccessToken_UserTokenPrefersEmailClaim() throws JwtVerificationException {
-        mockSession(false, true);
-        when(accessTokenVerifier.decode(anyString())).thenReturn(jwt);
-        when(jwt.getClaims()).thenReturn(Map.of("scp", List.of(OktaCustomScope.CREATE.getName()), "environment", "local",
-                "uid", "00u123", "sub", "jdoe", "email", "jane.doe@example.com"));
-
-        adminAuthMiddleware.handle(innerHandler, Role.ADMIN_CREATE).handle(rc);
-
-        JsonObject userDetails = rc.get("user_details");
-        assertEquals("jane.doe@example.com", userDetails.getString("email"));
-        assertEquals("jdoe", userDetails.getString("sub"));
     }
 
     @Test
@@ -346,7 +331,6 @@ public class AdminAuthMiddlewareTest {
         JsonObject userDetails = rc.get("user_details");
         assertEquals("0oaClient", userDetails.getString("client_id"));
         assertNull(userDetails.getString("email"));
-        assertNull(userDetails.getString("sub"));
         verify(innerHandler).handle(eq(rc));
     }
 
