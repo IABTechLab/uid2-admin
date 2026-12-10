@@ -151,14 +151,14 @@ public class AdminAuthMiddleware {
                 return;
             }
             List<String> scopes = (List<String>) claims.get("scp");
-            JsonObject serviceAccountDetails = new JsonObject();
-            serviceAccountDetails.put("scope", scopes);
-            serviceAccountDetails.put("client_id", claims.getOrDefault("cid", claims.get("client_id")));
+            JsonObject callerDetails = new JsonObject();
+            callerDetails.put("scope", scopes);
+            callerDetails.put("client_id", claims.get("cid"));
             // Only user-issued access tokens carry "uid"; their "sub" is the user's login email.
             if (claims.get("uid") != null) {
-                serviceAccountDetails.put("email", claims.get("sub"));
+                callerDetails.put("email", claims.get("sub"));
             }
-            rc.put("user_details", serviceAccountDetails);
+            rc.put("user_details", callerDetails);
             if (isAuthorizedService(scopes)) {
                 innerHandler.handle(rc);
             } else {
