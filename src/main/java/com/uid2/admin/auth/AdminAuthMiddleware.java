@@ -145,14 +145,25 @@ public class AdminAuthMiddleware {
                 rc.response().setStatusCode(401).end();
                 return;
             }
-            if (jwt.getClaims().get("environment") == null || !jwt.getClaims().get("environment").toString().equals(environment)) {
+            Map<String, Object> claims = jwt.getClaims();
+            if (claims.get("environment") == null || !claims.get("environment").toString().equals(environment)) {
                 rc.response().setStatusCode(401).end();
                 return;
             }
-            List<String> scopes = (List<String>) jwt.getClaims().get("scp");
+            List<String> scopes = (List<String>) claims.get("scp");
             JsonObject serviceAccountDetails = new JsonObject();
             serviceAccountDetails.put("scope", scopes);
-            serviceAccountDetails.put("client_id", jwt.getClaims().get("client_id"));
+            serviceAccountDetails.put("client_id", claims.getOrDefault("cid", claims.get("client_id")));
+            // Only user-issued access tokens carry "uid"; client-credentials tokens have the client id as "sub".
+            if (claims.get("uid") != null) {
+                Object sub = claims.get("sub");
+                Object email = claims.get("email");
+                if (email == null && sub != null && sub.toString().contains("@")) {
+                    email = sub;
+                }
+                serviceAccountDetails.put("email", email);
+                serviceAccountDetails.put("sub", sub);
+            }
             rc.put("user_details", serviceAccountDetails);
             if (isAuthorizedService(scopes)) {
                 innerHandler.handle(rc);
