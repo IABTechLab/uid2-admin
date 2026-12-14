@@ -145,7 +145,13 @@ test('cloud encryption key grid renders site name as text', async () => {
   const ctx = await openPage('/adm/cloud-encryption-key.html');
   const { page } = ctx;
   await page.locator('#listCloudEncryptionKeys').click();
-  await page.locator('#output-table td').first().waitFor();
+  // Data cells only: the "No matching records found" empty state is also a td, but has class gridjs-message.
+  await page.locator('#output-table td.gridjs-td').first().waitFor();
+  // Wait for the Grid.js theme stylesheet so the screenshot shows a styled grid.
+  await page.waitForFunction(() => {
+    const td = document.querySelector('#output-table td.gridjs-td');
+    return td && getComputedStyle(td).paddingLeft !== '0px';
+  });
   await shot(page, 'cloud-encryption-key');
   await assertNoScriptRan(ctx);
   assert.ok((await page.locator('#output-table').textContent()).includes(PAYLOAD));
