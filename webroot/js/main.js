@@ -32,6 +32,10 @@ function prettifyJson(text) {
     return JSON.stringify(JSON.parse(text), null, 2);
 }
 
+function escapeHtml(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function errorCallback(err) {
     standardErrorCallback(err, "#errorOutput")
 }

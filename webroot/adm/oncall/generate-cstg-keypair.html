@@ -372,8 +372,8 @@
                                 similarList.forEach((site) => {
                                     const siteId = site.id;
                                     const siteKeyPairs = keypairs.filter((keypair) => keypair.site_id == siteId);
-                                    const siteJson = JSON.stringify(site, null, 2).replace('"id": ' + siteId, `<a href='#' siteIdData='${siteId}'>"id": ${siteId}</a>`);
-                                    const keypairJson = JSON.stringify(siteKeyPairs, null, 2).replace('"site_id": ' + siteId, `<a href='#' siteIdData='${siteId}'>"site_id": ${siteId}</a>`);
+                                    const siteJson = escapeHtml(JSON.stringify(site, null, 2)).replace('"id": ' + siteId, `<a href='#' siteIdData='${siteId}'>"id": ${siteId}</a>`);
+                                    const keypairJson = escapeHtml(JSON.stringify(siteKeyPairs, null, 2)).replace('"site_id": ' + siteId, `<a href='#' siteIdData='${siteId}'>"site_id": ${siteId}</a>`);
                                     const rowToAdd = `<tr><td><pre>${siteJson}</pre></td><td><pre>${keypairJson}</pre></td></tr>`;
 
                                     if ($("#searchResultsTableBody").length == 1) {
