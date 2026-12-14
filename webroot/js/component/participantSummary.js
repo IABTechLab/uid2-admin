@@ -288,7 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
 								const apiKeyUsageElement = document.getElementById("grafanaApiKeyUsage");
 								apiKeyUsageElement.href = apiKeyUsageGrafanaUrl;
 
-								const cstgGrafanaUrl = `https://${uidType}.grafana.net/d/J22t4ykIz/cstg-client-side-token-generation-dashboard?orgId=1&from=now-2d&to=now&timezone=browser&var-env=${currentEnv}&var-cluster=$__all&var-site_name=${site.name}&var-platform_type=$__all&refresh=15m`;
+								const cstgGrafanaUrl = `https://${uidType}.grafana.net/d/J22t4ykIz/cstg-client-side-token-generation-dashboard?orgId=1&from=now-2d&to=now&timezone=browser&var-env=${currentEnv}&var-cluster=$__all&var-site_name=${encodeURIComponent(site.name)}&var-platform_type=$__all&refresh=15m`;
 								const cstgElement = document.getElementById("grafanaCstg");
 								cstgElement.href = cstgGrafanaUrl;
     	});
