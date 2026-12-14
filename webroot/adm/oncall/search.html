@@ -64,7 +64,7 @@
             const text = $('#standardOutput').text();
             if (text != '') {
                 const textToHighlight = $('#key').val();
-                const highlightedText = text.split(textToHighlight).map(escapeHtml).join('<span style="background-color: yellow;">' + escapeHtml(textToHighlight) + '</span>');
+                const highlightedText = text.split(textToHighlight).map(escapeHtmlText).join('<span style="background-color: yellow;">' + escapeHtmlText(textToHighlight) + '</span>');
                 $('#standardOutput').html(highlightedText);
             }
         });

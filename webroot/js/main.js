@@ -32,7 +32,9 @@ function prettifyJson(text) {
     return JSON.stringify(JSON.parse(text), null, 2);
 }
 
-function escapeHtml(text) {
+// For text between tags only. Do not use inside attribute values, URLs or script.
+// Quotes stay unescaped because highlightJSON's regexes match on ".
+function escapeHtmlText(text) {
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 

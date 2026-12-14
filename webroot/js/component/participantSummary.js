@@ -103,7 +103,7 @@ function loadAPIKeysCallback(result, uidType, currentEnv) {
     });
 				const resultJsonMinusDashboard = resultJson.map(({ Dashboard, ...rest }) => rest);
     const formatted = resultJson.map((r, index) => { 
-						return  `<pre>${escapeHtml(prettifyJson(JSON.stringify(resultJsonMinusDashboard[index]))).trim().slice(0, -2)},\n  "Dashboard": ${r.Dashboard}\n}</pre>`;
+						return  `<pre>${escapeHtmlText(prettifyJson(JSON.stringify(resultJsonMinusDashboard[index]))).trim().slice(0, -2)},\n  "Dashboard": ${r.Dashboard}\n}</pre>`;
 				}).join("\n");
     const highlightedText = formatted.replaceAll(textToHighlight, '<span style="background-color: orange;">' + textToHighlight + '</span>');
     const element = document.getElementById('participantKeysStandardOutput');
@@ -136,7 +136,7 @@ function loadEncryptionKeysCallback(result, siteId) {
         return { ...item, created, activates, expires };
      });
 
-    const formatted = escapeHtml(prettifyJson(JSON.stringify(filteredResults)));
+    const formatted = escapeHtmlText(prettifyJson(JSON.stringify(filteredResults)));
     let highlightedText = formatted;
     expirations.forEach((item) => {
         highlightedText = highlightedText.replaceAll(item, '<span style="background-color: orange;">' + item + '</span>');
@@ -157,7 +157,7 @@ function loadOperatorKeysCallback(result, siteId, uidType, currentEnv) {
         return { ...item, created };
      });
 
-    const formatted = escapeHtml(prettifyJson(JSON.stringify(filteredResults)));
+    const formatted = escapeHtmlText(prettifyJson(JSON.stringify(filteredResults)));
     const highlightedText = formatted.replaceAll(textToHighlight, '<span style="background-color: orange;">' + textToHighlight + '</span>');
     const element = document.getElementById('operatorKeysStandardOutput');
     if (element) element.innerHTML = highlightedText;
@@ -200,7 +200,7 @@ function loadRelatedKeysetsCallback(result, siteId, clientTypes) {
             });
         }
     });
-    const formatted = escapeHtml(prettifyJson(JSON.stringify(resultJson)));
+    const formatted = escapeHtmlText(prettifyJson(JSON.stringify(resultJson)));
     let highlightedText = formatted;
     // Highlight ketsets where allowed_sites is set to null
     highlightedText = highlightedText.replaceAll(`"allowed_sites": null`, '<span style="background-color: orange;">' + `"allowed_sites": null` + '</span>');
