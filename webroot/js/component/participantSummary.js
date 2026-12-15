@@ -39,6 +39,8 @@ function searchSitesAutocomplete(e) {
     };
     const fuse = new Fuse(siteList, options);
     const result = fuse.search(searchString).map((site) => {
+        // Site names come from the self-serve portal. Build the element with textContent and addEventListener:
+        // escaping cannot protect an onclick='...' string, because the browser decodes entities before running the handler.
         const item = document.createElement('a');
         item.className = 'dropdown-item';
         item.href = '#';
@@ -97,6 +99,8 @@ function loadAPIKeysCallback(result, uidType, currentEnv) {
     let resultJson = JSON.parse(result);
     resultJson = resultJson.map((item) => {
         const created = new Date((item.created)*1000).toLocaleString(); // Convert Unix timestamp in seconds to milliseconds for Date constructor
+								// The contact comes from the participant's site name and this URL goes inside href="..." in innerHTML.
+								// Encoding stops a " in the contact from closing the attribute and adding handlers.
 								const apiCallsUrl = `https://${uidType}.grafana.net/d/I-_c3zx7k/api-calls?orgId=1&from=now-6h&to=now&timezone=browser&var-Env=${currentEnv}&var-Path=\\$__all&var-Host=\\$__all&var-Cluster=\\$__all&var-Method=\\$__all&var-Application=\\$__all&var-Contact=${encodeURIComponent(item.contact)}`;
         const dashboardLink = `<a href="${apiCallsUrl}" target="_blank">API Calls by Key</a>`;
 								return { ...item, created, "Dashboard": dashboardLink };
@@ -288,6 +292,8 @@ document.addEventListener('DOMContentLoaded', () => {
 								const apiKeyUsageElement = document.getElementById("grafanaApiKeyUsage");
 								apiKeyUsageElement.href = apiKeyUsageGrafanaUrl;
 
+								// Not an XSS fix: the URL is set through .href, not parsed as HTML.
+								// Encoding keeps site names containing & or # from breaking the Grafana filter.
 								const cstgGrafanaUrl = `https://${uidType}.grafana.net/d/J22t4ykIz/cstg-client-side-token-generation-dashboard?orgId=1&from=now-2d&to=now&timezone=browser&var-env=${currentEnv}&var-cluster=$__all&var-site_name=${encodeURIComponent(site.name)}&var-platform_type=$__all&refresh=15m`;
 								const cstgElement = document.getElementById("grafanaCstg");
 								cstgElement.href = cstgGrafanaUrl;
