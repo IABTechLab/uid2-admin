@@ -15,6 +15,9 @@ function participantSummaryErrorHandler(err, divContainer) {
     const errorMessage = prettifyJson(err.responseText);
     const element = document.querySelector(divContainer);
     if (element) {
+        // Plain JSON from prettifyJson, no markup needed. It can hold participant-controlled text (site name, description,
+        // domains, app names, key/webhook names, error text): innerHTML would run any HTML in it, textContent shows it literally.
+        // Same reason for the other textContent uses in this file.
         element.textContent = errorMessage;
         element.style.display = 'block';
     }
