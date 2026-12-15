@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -245,7 +246,7 @@ public class AdminAuthMiddlewareTest {
         handler.handle(rc);
 
         verify(accessTokenVerifier).decode(eq("testAccessToken"));
-        verify(jwt, times(2)).getClaims();
+        verify(jwt, times(1)).getClaims();
         verifyUnauthorized(false);
     }
 
@@ -271,7 +272,7 @@ public class AdminAuthMiddlewareTest {
         handler.handle(rc);
 
         verify(accessTokenVerifier).decode(eq("testAccessToken"));
-        verify(jwt, times(4)).getClaims();
+        verify(jwt, times(1)).getClaims();
         verifyUnauthorized(false);
     }
 
@@ -299,7 +300,61 @@ public class AdminAuthMiddlewareTest {
         assertEquals(Set.of(scope.getName()), scopes);
 
         verify(accessTokenVerifier).decode(eq("testAccessToken"));
-        verify(jwt, times(4)).getClaims();
+        verify(jwt, times(1)).getClaims();
         verify(innerHandler).handle(eq(rc));
+    }
+
+    @Test
+    public void testAccessToken_UserTokenRecordsIdentity() throws JwtVerificationException {
+        mockSession(false, true);
+        when(accessTokenVerifier.decode(anyString())).thenReturn(jwt);
+        when(jwt.getClaims()).thenReturn(Map.of("scp", List.of(OktaCustomScope.CREATE.getName()), "environment", "local",
+                "uid", "00u123", "sub", "jane.doe@example.com", "cid", "cli-app"));
+
+        adminAuthMiddleware.handle(innerHandler, Role.ADMIN_CREATE).handle(rc);
+
+        JsonObject userDetails = rc.get("user_details");
+        assertEquals("jane.doe@example.com", userDetails.getString("email"));
+        assertEquals("cli-app", userDetails.getString("client_id"));
+        verify(innerHandler).handle(eq(rc));
+    }
+
+    @Test
+    public void testAccessToken_ClientCredentialsTokenRecordsClientIdOnly() throws JwtVerificationException {
+        mockSession(false, true);
+        when(accessTokenVerifier.decode(anyString())).thenReturn(jwt);
+        when(jwt.getClaims()).thenReturn(Map.of("scp", List.of(OktaCustomScope.CREATE.getName()), "environment", "local",
+                "sub", "0oaClient", "cid", "0oaClient"));
+
+        adminAuthMiddleware.handle(innerHandler, Role.ADMIN_CREATE).handle(rc);
+
+        JsonObject userDetails = rc.get("user_details");
+        assertEquals("0oaClient", userDetails.getString("client_id"));
+        assertNull(userDetails.getString("email"));
+        verify(innerHandler).handle(eq(rc));
+    }
+
+    @Test
+    public void testAccessToken_UserTokenWithoutCreateScopeUnauthorized() throws JwtVerificationException {
+        mockSession(false, true);
+        when(accessTokenVerifier.decode(anyString())).thenReturn(jwt);
+        when(jwt.getClaims()).thenReturn(Map.of("scp", List.of(OktaCustomScope.READ_ONLY.getName()), "environment", "local",
+                "uid", "00u123", "sub", "jane.doe@example.com"));
+
+        adminAuthMiddleware.handle(innerHandler, Role.ADMIN_CREATE).handle(rc);
+
+        verifyUnauthorized(false);
+    }
+
+    @Test
+    public void testAccessToken_UserTokenWrongEnvironmentUnauthorized() throws JwtVerificationException {
+        mockSession(false, true);
+        when(accessTokenVerifier.decode(anyString())).thenReturn(jwt);
+        when(jwt.getClaims()).thenReturn(Map.of("scp", List.of(OktaCustomScope.CREATE.getName()), "environment", "incorrect",
+                "uid", "00u123", "sub", "jane.doe@example.com"));
+
+        adminAuthMiddleware.handle(innerHandler, Role.ADMIN_CREATE).handle(rc);
+
+        verifyUnauthorized(false);
     }
 }
