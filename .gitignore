@@ -6,3 +6,4 @@ target/*
 .idea/
 *.iml
 .DS_Store
+webroot-tests/node_modules/

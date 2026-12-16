@@ -15,7 +15,7 @@ function highlightJSON(json) {
     json = JSON.stringify(json, null, 2);
   }
   
-  return json
+  return escapeHtmlText(json)
     .replace(/("[\w\s_-]+")(\s*:)/g, '<span class="json-key">$1</span>$2')
     .replace(/:\s*(".*?")/g, ': <span class="json-string">$1</span>')
     .replace(/:\s*(\d+\.?\d*)/g, ': <span class="json-number">$1</span>')

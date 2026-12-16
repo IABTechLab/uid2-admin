@@ -15,7 +15,10 @@ function participantSummaryErrorHandler(err, divContainer) {
     const errorMessage = prettifyJson(err.responseText);
     const element = document.querySelector(divContainer);
     if (element) {
-        element.innerHTML = errorMessage;
+        // Plain JSON from prettifyJson, no markup needed. It can hold participant-controlled text (site name, description,
+        // domains, app names, key/webhook names, error text): innerHTML would run any HTML in it, textContent shows it literally.
+        // Same reason for the other textContent uses in this file.
+        element.textContent = errorMessage;
         element.style.display = 'block';
     }
 };
@@ -39,14 +42,17 @@ function searchSitesAutocomplete(e) {
     };
     const fuse = new Fuse(siteList, options);
     const result = fuse.search(searchString).map((site) => {
-        return `<a class="dropdown-item" href="#" onclick="setSearchValue('${site.item.name}')">${site.item.name} (${site.item.id})</a>`;
-    }) ;
+        // Site names come from the self-serve portal. Build the element with textContent and addEventListener:
+        // escaping cannot protect an onclick='...' string, because the browser decodes entities before running the handler.
+        const item = document.createElement('a');
+        item.className = 'dropdown-item';
+        item.href = '#';
+        item.textContent = `${site.item.name} (${site.item.id})`;
+        item.addEventListener('click', () => setSearchValue(site.item.name));
+        return item;
+    });
 
-    let resultHtml = '';
-    for (let i = 0; i < result.length; i++) {
-        resultHtml += result[i];
-    }
-    resultsElement.innerHTML = resultHtml;
+    resultsElement.replaceChildren(...result);
     if (result.length > 0) { 
         resultsElement.style.display = 'block';
     } else {
@@ -59,14 +65,14 @@ function rotateKeysetsCallback(result, keyset_id) {
     const formatted = prettifyJson(JSON.stringify(resultJson));
     const element = document.getElementById('rotateKeysetsStandardOutput');
     if (element) {
-        element.innerHTML += `keyset_id: ${keyset_id} rotated: <br>${formatted}<br>`;
+        element.textContent += `keyset_id: ${keyset_id} rotated:\n${formatted}\n`;
     }
 }
 
 function rotateKeysetsErrorHandler(err, keyset_id) {
     const element = document.getElementById('rotateKeysetsErrorOutput');
     if (element) {
-        element.innerHTML += `keyset_id: ${keyset_id} rotation failed: <br>${err}<br>`;
+        element.textContent += `keyset_id: ${keyset_id} rotation failed:\n${err}\n`;
     }
 }
 
@@ -76,19 +82,19 @@ function loadSiteCallback(result) {
     const domainNames = resultJson.domain_names.length > 0 ? resultJson.domain_names : 'none';
     const formattedDomains = prettifyJson(JSON.stringify(domainNames));
     const domainElement = document.getElementById('domainNamesStandardOutput');
-    if (domainElement) domainElement.innerHTML = formattedDomains;
+    if (domainElement) domainElement.textContent = formattedDomains;
 
     const appNames = resultJson.app_names.length > 0 ? resultJson.app_names : 'none';
     const formattedApps = prettifyJson(JSON.stringify(appNames));
     const appElement = document.getElementById('appNamesStandardOutput');
-    if (appElement) appElement.innerHTML = formattedApps;
+    if (appElement) appElement.textContent = formattedApps;
 
     delete resultJson.domain_names;
     delete resultJson.app_names;
     let formatted = JSON.stringify(resultJson);
     formatted = prettifyJson(formatted);
     const siteElement = document.getElementById('siteStandardOutput');
-    if (siteElement) siteElement.innerHTML = formatted;
+    if (siteElement) siteElement.textContent = formatted;
 }
 
 function loadAPIKeysCallback(result, uidType, currentEnv) {
@@ -96,13 +102,15 @@ function loadAPIKeysCallback(result, uidType, currentEnv) {
     let resultJson = JSON.parse(result);
     resultJson = resultJson.map((item) => {
         const created = new Date((item.created)*1000).toLocaleString(); // Convert Unix timestamp in seconds to milliseconds for Date constructor
-								const apiCallsUrl = `https://${uidType}.grafana.net/d/I-_c3zx7k/api-calls?orgId=1&from=now-6h&to=now&timezone=browser&var-Env=${currentEnv}&var-Path=\\$__all&var-Host=\\$__all&var-Cluster=\\$__all&var-Method=\\$__all&var-Application=\\$__all&var-Contact=${item.contact}`;
+								// The contact comes from the participant's site name and this URL goes inside href="..." in innerHTML.
+								// Encoding stops a " in the contact from closing the attribute and adding handlers.
+								const apiCallsUrl = `https://${uidType}.grafana.net/d/I-_c3zx7k/api-calls?orgId=1&from=now-6h&to=now&timezone=browser&var-Env=${currentEnv}&var-Path=\\$__all&var-Host=\\$__all&var-Cluster=\\$__all&var-Method=\\$__all&var-Application=\\$__all&var-Contact=${encodeURIComponent(item.contact)}`;
         const dashboardLink = `<a href="${apiCallsUrl}" target="_blank">API Calls by Key</a>`;
 								return { ...item, created, "Dashboard": dashboardLink };
     });
 				const resultJsonMinusDashboard = resultJson.map(({ Dashboard, ...rest }) => rest);
     const formatted = resultJson.map((r, index) => { 
-						return  `<pre>${prettifyJson(JSON.stringify(resultJsonMinusDashboard[index])).trim().slice(0, -2)},\n  "Dashboard": ${r.Dashboard}\n}</pre>`;
+						return  `<pre>${escapeHtmlText(prettifyJson(JSON.stringify(resultJsonMinusDashboard[index]))).trim().slice(0, -2)},\n  "Dashboard": ${r.Dashboard}\n}</pre>`;
 				}).join("\n");
     const highlightedText = formatted.replaceAll(textToHighlight, '<span style="background-color: orange;">' + textToHighlight + '</span>');
     const element = document.getElementById('participantKeysStandardOutput');
@@ -114,7 +122,7 @@ function loadKeyPairsCallback(result, siteId) {
     let filteredResults = resultJson.filter((item) => { return item.site_id === siteId });
     const formatted = prettifyJson(JSON.stringify(filteredResults));
     const element = document.getElementById('keyPairsStandardOutput');
-    if (element) element.innerHTML = formatted;
+    if (element) element.textContent = formatted;
 };
 
 function loadEncryptionKeysCallback(result, siteId) {
@@ -135,7 +143,7 @@ function loadEncryptionKeysCallback(result, siteId) {
         return { ...item, created, activates, expires };
      });
 
-    const formatted = prettifyJson(JSON.stringify(filteredResults));
+    const formatted = escapeHtmlText(prettifyJson(JSON.stringify(filteredResults)));
     let highlightedText = formatted;
     expirations.forEach((item) => {
         highlightedText = highlightedText.replaceAll(item, '<span style="background-color: orange;">' + item + '</span>');
@@ -156,7 +164,7 @@ function loadOperatorKeysCallback(result, siteId, uidType, currentEnv) {
         return { ...item, created };
      });
 
-    const formatted = prettifyJson(JSON.stringify(filteredResults));
+    const formatted = escapeHtmlText(prettifyJson(JSON.stringify(filteredResults)));
     const highlightedText = formatted.replaceAll(textToHighlight, '<span style="background-color: orange;">' + textToHighlight + '</span>');
     const element = document.getElementById('operatorKeysStandardOutput');
     if (element) element.innerHTML = highlightedText;
@@ -174,7 +182,7 @@ function loadOptoutWebhooksCallback(result, siteName, uidType, currentEnv) {
     const filteredResults = resultJson.filter((item) => { return item.name === siteName });
     const formatted = prettifyJson(JSON.stringify(filteredResults));
     const element = document.getElementById('webhooksStandardOutput');
-    if (element) element.innerHTML = formatted;
+    if (element) element.textContent = formatted;
 
 				if (filteredResults.length !== 0) {
 						const el = document.getElementById("optOutDashboard");
@@ -189,27 +197,27 @@ function loadRelatedKeysetsCallback(result, siteId, clientTypes) {
     resultJson.forEach(obj => {
         // Keysets where allowed_types include any of the clientTypes that belows to the site
         obj.allowed_types = obj.allowed_types.map(item => {
-            return clientTypes.includes(item) ? `<allowed_types_${item}>` : item;
+            return clientTypes.includes(item) ? `__allowed_types_${item}__` : item;
         });
 
         // Keysets where allowed_sites include the leaked site. As it's an integer object, change it to a placeholder and replace later.
         if (obj.allowed_sites) {
             obj.allowed_sites = obj.allowed_sites.map(item => {
-                return item === siteId ? "<allowed_sites_matched>" : item;
+                return item === siteId ? "__allowed_sites_matched__" : item;
             });
         }
     });
-    const formatted = prettifyJson(JSON.stringify(resultJson));
+    const formatted = escapeHtmlText(prettifyJson(JSON.stringify(resultJson)));
     let highlightedText = formatted;
     // Highlight ketsets where allowed_sites is set to null
     highlightedText = highlightedText.replaceAll(`"allowed_sites": null`, '<span style="background-color: orange;">' + `"allowed_sites": null` + '</span>');
     // Highlight keysets where allowed_types include the site client_types
-    highlightedText = highlightedText.replaceAll(`"<allowed_types_DSP>"`, `<span style="background-color: orange;">"DSP"</span>`);
-    highlightedText = highlightedText.replaceAll(`"<allowed_types_ADVERTISER>"`, `<span style="background-color: orange;">"ADVERTISER"</span>`);
-    highlightedText = highlightedText.replaceAll(`"<allowed_types_DATA_PROVIDER>"`, `<span style="background-color: orange;">"DATA_PROVIDER"</span>`);
-    highlightedText = highlightedText.replaceAll(`"<allowed_types_PUBLISHER>"`, `<span style="background-color: orange;">"PUBLISHER"</span>`);
+    highlightedText = highlightedText.replaceAll(`"__allowed_types_DSP__"`, `<span style="background-color: orange;">"DSP"</span>`);
+    highlightedText = highlightedText.replaceAll(`"__allowed_types_ADVERTISER__"`, `<span style="background-color: orange;">"ADVERTISER"</span>`);
+    highlightedText = highlightedText.replaceAll(`"__allowed_types_DATA_PROVIDER__"`, `<span style="background-color: orange;">"DATA_PROVIDER"</span>`);
+    highlightedText = highlightedText.replaceAll(`"__allowed_types_PUBLISHER__"`, `<span style="background-color: orange;">"PUBLISHER"</span>`);
     // Highlight keysets where allowed_sites include the leaked site
-    highlightedText = highlightedText.replaceAll(`"<allowed_sites_matched>"`, `<span style="background-color: orange;">${siteId}</span>`);
+    highlightedText = highlightedText.replaceAll(`"__allowed_sites_matched__"`, `<span style="background-color: orange;">${siteId}</span>`);
     // Highlight keysets belonging to the leaked site itself
     highlightedText = highlightedText.replaceAll(`"site_id": ${siteId}`, '<span style="background-color: orange;">' + `"site_id": ${siteId}` + '</span>');
     const element = document.getElementById('relatedKeysetsStandardOutput');
@@ -287,7 +295,9 @@ document.addEventListener('DOMContentLoaded', () => {
 								const apiKeyUsageElement = document.getElementById("grafanaApiKeyUsage");
 								apiKeyUsageElement.href = apiKeyUsageGrafanaUrl;
 
-								const cstgGrafanaUrl = `https://${uidType}.grafana.net/d/J22t4ykIz/cstg-client-side-token-generation-dashboard?orgId=1&from=now-2d&to=now&timezone=browser&var-env=${currentEnv}&var-cluster=$__all&var-site_name=${site.name}&var-platform_type=$__all&refresh=15m`;
+								// Not an XSS fix: the URL is set through .href, not parsed as HTML.
+								// Encoding keeps site names containing & or # from breaking the Grafana filter.
+								const cstgGrafanaUrl = `https://${uidType}.grafana.net/d/J22t4ykIz/cstg-client-side-token-generation-dashboard?orgId=1&from=now-2d&to=now&timezone=browser&var-env=${currentEnv}&var-cluster=$__all&var-site_name=${encodeURIComponent(site.name)}&var-platform_type=$__all&refresh=15m`;
 								const cstgElement = document.getElementById("grafanaCstg");
 								cstgElement.href = cstgGrafanaUrl;
     	});
