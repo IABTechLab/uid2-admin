@@ -82,7 +82,7 @@
     "key_id": "UID2-O-L-124-gcp-o"
   },
   {
-    "key": "UID2-azure-cc-operator-key",
+    "key": "UID2-O-L-124-azure-cc-operator-key",
     "name": "Publisher (Private, Azure CC)",
     "contact": "Publisher (Private, Azure CC)",
     "protocol": "azure-cc",
@@ -93,9 +93,9 @@
     ],
     "site_id": 124,
     "operator_type": "PRIVATE",
-    "key_hash": "rtXong4ZyjwdshMNEICQv8Kd/vvX6d7PcB02AwcV3ElCnG7tXQvO+NKyqc93ObcVbwcJfZ1RPAGLjJhxdQQ55w==",
-    "key_salt": "0Qw0Ln9qym9pcyQ1lT0oIB0uZ2nWhnVsGBhe8CYJ5xI=",
-    "key_id": "UID2-azure"
+    "key_hash": "zYxOmSK6VtzyMI66GwkDJyVSKZ5ctJbfBD9X5V1iYEwoxzyPEQMlasJY/9XsdQReafRe3EatxyFHJB1sxPqVsg==",
+    "key_salt": "vZX/A1ccxfHScFqg6TX/V87djcpiSS+Zhqb30ob77ho=",
+    "key_id": "UID2-O-L-124-azure"
   },
   {
     "key": "UID2-O-L-124-aws-operator-key",
