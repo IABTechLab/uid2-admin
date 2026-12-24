@@ -10,6 +10,7 @@ import com.uid2.shared.audit.Audit;
 import com.uid2.shared.audit.AuditParams;
 import io.vertx.core.AbstractVerticle;
 import io.vertx.core.Promise;
+import io.vertx.core.http.CookieSameSite;
 import io.vertx.core.http.HttpServerOptions;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
@@ -67,7 +68,13 @@ public class AdminVerticle extends AbstractVerticle {
 
     private Router createRoutesSetup() {
         final Router router = Router.router(vertx);
-        router.route().handler(SessionHandler.create(LocalSessionStore.create(vertx)).setSessionTimeout(config.getInteger("vertx_session_timeout", 32400000))); // default 9 hr session timeout
+        final String oktaCallback = config.getString(OktaAuthProvider.OKTA_CALLBACK);
+        router.route().handler(SessionHandler.create(LocalSessionStore.create(vertx))
+                .setSessionTimeout(config.getInteger("vertx_session_timeout", 32400000)) // default 9 hr session timeout
+                .setCookieHttpOnlyFlag(true)
+                .setCookieSecureFlag(oktaCallback == null || !oktaCallback.startsWith("http://")) // local dev uses plain HTTP
+                // Lax, not Strict: Okta's redirect to /oauth2-callback is a cross-site navigation, and login needs the cookie on it.
+                .setCookieSameSite(CookieSameSite.LAX));
         final AuthenticationHandler oktaHandler = this.authProvider.createAuthHandler(vertx, router.route("/oauth2-callback"));
 
         router.route().handler(BodyHandler.create());
@@ -87,6 +94,7 @@ public class AdminVerticle extends AbstractVerticle {
                 })
                 .handler(templateHandler);
         router.route("/api/*").handler(tokenRefreshHandler);
+        router.route("/api/*").handler(new SameOriginHandler(oktaCallback));
 
         router.get(LOGIN.toString()).handler(new RedirectToRootHandler(false));
         router.get(LOGOUT.toString()).handler(new RedirectToRootHandler(true));
