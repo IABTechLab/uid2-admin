@@ -202,7 +202,7 @@ public abstract class ServiceTestBase {
 
     protected abstract IService createService();
 
-    private String getUrlForEndpoint(String endpoint) {
+    protected String getUrlForEndpoint(String endpoint) {
         return String.format("http://127.0.0.1:%d/%s", Const.Port.ServicePortForAdmin + Utils.getPortOffset(), endpoint);
     }
 
@@ -232,7 +232,7 @@ public abstract class ServiceTestBase {
 
     protected void post(Vertx vertx, VertxTestContext testContext, String endpoint, String body, TestHandler<HttpResponse<Buffer>> handler) {
         WebClient client = WebClient.create(vertx);
-        client.postAbs(getUrlForEndpoint(endpoint)).sendBuffer(body != null ? Buffer.buffer(body) : null).onComplete(testContext.succeeding(response -> testContext.verify(() -> handler.handle(response))));
+        client.postAbs(getUrlForEndpoint(endpoint)).putHeader("Sec-Fetch-Site", "same-origin").sendBuffer(body != null ? Buffer.buffer(body) : null).onComplete(testContext.succeeding(response -> testContext.verify(() -> handler.handle(response))));
     }
 
     protected void post(Vertx vertx, VertxTestContext testContext, Endpoints endpoint, String body, TestHandler<HttpResponse<Buffer>> handler) {
@@ -245,12 +245,12 @@ public abstract class ServiceTestBase {
 
     protected void put(Vertx vertx, VertxTestContext testContext, String endpoint, String body, TestHandler<HttpResponse<Buffer>> handler) {
         WebClient client = WebClient.create(vertx);
-        client.putAbs(getUrlForEndpoint(endpoint)).sendBuffer(body != null ? Buffer.buffer(body) : null).onComplete(testContext.succeeding(response -> testContext.verify(() -> handler.handle(response))));
+        client.putAbs(getUrlForEndpoint(endpoint)).putHeader("Sec-Fetch-Site", "same-origin").sendBuffer(body != null ? Buffer.buffer(body) : null).onComplete(testContext.succeeding(response -> testContext.verify(() -> handler.handle(response))));
     }
 
     protected void delete(Vertx vertx, VertxTestContext testContext, String endpoint, TestHandler<HttpResponse<Buffer>> handler) {
         WebClient client = WebClient.create(vertx);
-        client.deleteAbs(getUrlForEndpoint(endpoint)).send().onComplete(testContext.succeeding(response -> testContext.verify(() -> handler.handle(response))));
+        client.deleteAbs(getUrlForEndpoint(endpoint)).putHeader("Sec-Fetch-Site", "same-origin").send().onComplete(testContext.succeeding(response -> testContext.verify(() -> handler.handle(response))));
     }
 
     protected void setServices(Service... services) {
