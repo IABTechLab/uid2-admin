@@ -10,19 +10,6 @@ CVE-2022-37767
 # See: UID2-5493
 CVE-2025-1686
 
-# jackson-core async parser DoS - not exploitable, services only use synchronous ObjectMapper API
-# See: UID2-6670
-GHSA-72hv-8253-57qq exp:2026-09-01
-
-# CVE-2026-42577 — netty-transport-native-epoll DoS via RST on half-closed TCP connection.
-# Advisory: https://github.com/netty/netty/security/advisories/GHSA-rwm7-x88c-3g2p
-# Server-side bug; netty maintainers backported the fix only to 4.2.13.Final and we run on
-# vert.x 4 / netty 4.1.x. This service sits behind authenticated load balancers (mTLS / API
-# gateway) so anonymous external attackers cannot reach the netty epoll socket directly;
-# LB-level connection limits and idle timeouts further cap the blast radius. CVSS impact is
-# Availability only (C:N/I:N/A:H). Tracking via UID2-7035; revisit on vert.x 5 migration.
-CVE-2026-42577 exp:2026-09-11
-
 # CVE-2026-40984 — io.micrometer:micrometer-core (transitive via micrometer-registry-
 # prometheus/-jmx); micrometer-jetty11/12 not present (HIGH).
 # Not exploitable here: pom.xml:118/133/138 vertx-micrometer + micrometer-registry-
@@ -35,14 +22,6 @@ CVE-2026-40984 exp:2027-01-13
 # See: UID2-8213
 CVE-2026-102554
 
-# CVE-2026-8763 — bcprov-jdk18on (CRITICAL). Not vulnerable.
-# See: UID2-8214
-CVE-2026-8763 exp:2027-04-28
-
-# CVE-2026-13506 — bcprov-jdk18on (HIGH). Not vulnerable.
-# See: UID2-8214
-CVE-2026-13506 exp:2027-04-28
-
 # CVE-2026-140044 — busybox (HIGH). Not vulnerable.
 # See: UID2-8492
 CVE-2026-140044
@@ -54,3 +33,7 @@ CVE-2026-124747 exp:2027-06-22
 # CVE-2026-38754 — busybox (HIGH). Not vulnerable.
 # See: UID2-8623
 CVE-2026-38754 exp:2027-06-22
+
+# CVE-2026-142242 — jjwt-impl (HIGH). Not vulnerable.
+# See: UID2-8692
+CVE-2026-142242 exp:2027-01-28
